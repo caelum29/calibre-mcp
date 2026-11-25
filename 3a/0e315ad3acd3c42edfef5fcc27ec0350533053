@@ -1,0 +1,27 @@
+test/protocol-era.transport.test.ts
+  s_88da7e5f350999::t_f95a852439db9e 1-53
+src/server.ts
+  s_88da7e5f350999::t_0c5f9c893f910d 155
+  s_88da7e5f350999::t_b563c5c05bff6b 7-12
+  s_88da7e5f350999::t_fb1727293e0390 120-127
+  s_88da7e5f350999::t_8b0d56ce46ed16 134-136,139,151
+  s_88da7e5f350999::t_6cfcac3a99f1b6 138
+src/run-stdio.ts
+  s_88da7e5f350999::t_4003034027bf21 6,43-55,58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3a0e315ad3acd3c42edfef5fcc27ec0350533053",
+  "prompts": {},
+  "sessions": {
+    "s_88da7e5f350999": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "225f579b-07ac-49e3-b6ca-f2077849f486",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
