@@ -4,7 +4,12 @@
 
 import { SERVER_INSTRUCTIONS } from "./instructions.js";
 import { z } from "zod";
-import { McpServer, ResourceTemplate } from "@modelcontextprotocol/server";
+import {
+  CLIENT_INFO_META_KEY,
+  McpServer,
+  ResourceTemplate,
+  SUPPORTED_PROTOCOL_VERSIONS,
+} from "@modelcontextprotocol/server";
 import type { CallToolResult, ServerContext } from "@modelcontextprotocol/server";
 import { registerAppTool, registerAppResource, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import type { Config } from "./config.js";
@@ -112,16 +117,26 @@ export function buildServer(options: BuildServerOptions = {}): McpServer {
 
   const server = new McpServer(
     { name: "calibre-mcp", version: VERSION },
-    { capabilities: { tools: {}, resources: {} }, instructions: SERVER_INSTRUCTIONS },
+    {
+      capabilities: { tools: {}, resources: {} },
+      instructions: SERVER_INSTRUCTIONS,
+      // Opt into the 2026-07-28 era (#739): the SDK default is legacy-only, and without a modern
+      // revision here server/discover answers -32601. The SDK does not export
+      // FIRST_MODERN_PROTOCOL_VERSION, so the literal is pinned.
+      supportedProtocolVersions: ["2026-07-28", ...SUPPORTED_PROTOCOL_VERSIONS],
+    },
   );
 
   // Tag later log lines with the client (Desktop vs Code vs …) — the same file is shared.
   // Also re-checked per call: a client that pipelines `initialized` before the initialize
   // reply lands would otherwise leave it unset.
   let clientTagged = false;
-  const tagClient = (): void => {
+  // SPIKE #739: on stdio-modern there is no initialize/initialized and the SDK backfills
+  // getClientVersion() only on its HTTP entry, so fall back to the per-request envelope.
+  const tagClient = (envelope?: Record<string, unknown>): void => {
     if (clientTagged) return;
-    const c = server.server.getClientVersion();
+    const fromEnvelope = envelope?.[CLIENT_INFO_META_KEY] as { name: string; version: string } | undefined;
+    const c = server.server.getClientVersion() ?? fromEnvelope;
     if (!c) return;
     clientTagged = true;
     log.setClient(c.name);
@@ -133,11 +148,11 @@ export function buildServer(options: BuildServerOptions = {}): McpServer {
       protocolVersion: server.server.getNegotiatedProtocolVersion(),
     });
   };
-  server.server.oninitialized = tagClient;
+  server.server.oninitialized = () => tagClient();
   type Extra = ServerContext;
   // Every tool call runs inside one logged call context.
   const logged = (tool: string, args: unknown, extra: Extra, run: () => Promise<CallToolResult>) => {
-    tagClient();
+    tagClient(extra.mcpReq.envelope);
     // W3C trace context arrives unprefixed in params._meta (OTel MCP semconv, SEP-414).
     const traceparent = extra.mcpReq._meta?.traceparent;
     return withCallLog(

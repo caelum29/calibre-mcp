@@ -3,7 +3,7 @@
 // design (DESIGN §7): all server logic lives in server.ts; this file only
 // owns the transport so an HTTP transport could be added without touching it.
 
-import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
+import { StdioServerTransport, serveStdio } from "@modelcontextprotocol/server/stdio";
 import { buildServer } from "./server.js";
 import { loadRuntimeConfig } from "./runtime-config.js";
 import { log } from "./logging.js";
@@ -37,14 +37,25 @@ async function main(): Promise<void> {
   // File sink is configured here, not in buildServer, so in-process test servers never write logs.
   const config = loadRuntimeConfig();
   log.configure({ level: config.logLevel, dir: config.logDir });
-  const server = buildServer({ config });
   // Client-compat rewrite of outgoing tools/list results (wire-compat.ts) — the same one the
   // tool-catalog generator applies, so docs/tool-catalog.json matches the wire.
   const transport = installWireCompat(new StdioServerTransport());
-  await server.connect(transport);
+  // SPIKE #739: serveStdio owns the era decision (server/discover vs initialize). A plain
+  // connect() leaves the instance on the legacy codec, which answers server/discover -32601
+  // even with a modern revision in supportedProtocolVersions. The factory can run twice per
+  // connection (discarded probe instance, then the pinned one) — boot probes only once.
+  let built = 0;
+  const handle = serveStdio(
+    ({ era }) => {
+      built += 1;
+      log.info("server instance", { era, n: built });
+      return buildServer({ config, probes: built === 1 });
+    },
+    { transport, onerror: (err) => log.warn("serveStdio error", { msg: err.message }) },
+  );
   // Exit with the client: stdin EOF/close or SIGINT/SIGTERM kills any running calibredb /
   // ebook-convert process groups, closes the server and exits 0 (idempotent).
-  installShutdownHandlers(createShutdown({ close: () => server.close(), exit: (code) => process.exit(code) }));
+  installShutdownHandlers(createShutdown({ close: () => handle.close(), exit: (code) => process.exit(code) }));
   // Banner to stderr only — stdout carries the JSON-RPC stream.
   log.info("calibre-mcp listening on stdio", { version: VERSION, node: process.version, logFile: log.currentFile() });
 }
