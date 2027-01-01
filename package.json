@@ -82,22 +82,22 @@
     "@huggingface/transformers": "4.3.2"
   },
   "devDependencies": {
-    "@cloudflare/oxlint-config": "0.2.0",
-    "@modelcontextprotocol/client": "2.4.0",
-    "@modelcontextprotocol/inspector": "2.13.0",
-    "@types/node": "24.19.2",
-    "@vitest/coverage-v8": "5.1.0",
-    "ajv": "8.20.0",
+    "@cloudflare/oxlint-config": "0.4.0",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/inspector": "2.21.0",
+    "@types/node": "24.19.5",
+    "@vitest/coverage-v8": "5.1.2",
+    "ajv": "8.21.0",
     "husky": "9.1.7",
-    "knip": "6.44.1",
-    "lint-staged": "17.6.0",
-    "oxc-parser": "0.155.0",
-    "oxfmt": "0.75.0",
-    "oxlint": "1.94.0",
+    "knip": "6.59.0",
+    "lint-staged": "17.7.1",
+    "oxc-parser": "0.165.1",
+    "oxfmt": "0.85.0",
+    "oxlint": "1.100.0",
     "tsrs": "7.1.0-beta.tsrs4",
-    "tsx": "4.23.15",
-    "typescript": "7.0.2",
-    "vite": "8.3.5",
-    "vitest": "5.1.0"
+    "tsx": "4.23.16",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
   }
 }
